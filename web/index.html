@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Relay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Relay dashboard app-shell. Soft-UI: lavender paper, white pillowy cards,
+   monochrome ink, one dark contrast panel, Lucide SVG icons. */
+:root {
+  /* paper + surfaces */
+  --paper: oklch(93.5% 0.014 286);
+  --surface: oklch(100% 0 0);
+  --surface-2: oklch(97.2% 0.008 286);
+  --dark: oklch(25% 0.014 286);
+  --dark-2: oklch(31% 0.014 286);
+  --on-dark: oklch(96% 0.005 286);
+  --on-dark-mut: oklch(72% 0.012 286);
+  /* ink */
+  --ink: oklch(24% 0.012 286);
+  --ink-2: oklch(44% 0.012 286);
+  --muted: oklch(60% 0.012 286);
+  --line: oklch(89% 0.01 286);
+  /* status */
+  --a: oklch(52% 0.14 152);   --a-bg: oklch(93% 0.06 152);
+  --b: oklch(50% 0.13 252);   --b-bg: oklch(93% 0.05 255);
+  --c: oklch(54% 0.12 66);    --c-bg: oklch(94% 0.07 78);
+  --dq: oklch(50% 0.008 286); --dq-bg: oklch(92% 0.006 286);
+  --danger: oklch(53% 0.19 27); --danger-bg: oklch(93% 0.06 27);
+  /* type */
+  --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* spacing (4pt) */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px;
+  /* radius */
+  --r-card:24px; --r-md:16px; --r-sm:12px; --r-pill:999px;
+  /* shadow */
+  --shadow: 0 1px 2px rgba(36,32,64,.04), 0 8px 24px rgba(36,32,64,.06);
+  --shadow-lg: 0 2px 4px rgba(36,32,64,.05), 0 18px 40px rgba(36,32,64,.10);
+  /* motion */
+  --ease-out: cubic-bezier(.2,.7,.3,1); --ease-in-out: cubic-bezier(.5,0,.3,1);
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--font); font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.ic { display: block; flex: none; }
+.muted { color: var(--muted); }
+h1, h2, h3 { font-weight: 700; letter-spacing: -.01em; margin: 0; }
+
+/* ---- app shell ---- */
+.app { display: grid; grid-template-columns: 244px minmax(0,1fr); gap: var(--s5); padding: var(--s5); min-height: 100vh; }
+.sidebar {
+  background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow);
+  padding: var(--s6) var(--s5); display: flex; flex-direction: column; gap: var(--s6);
+  position: sticky; top: var(--s5); align-self: start; height: calc(100vh - var(--s10));
+}
+.brand { display: flex; align-items: center; gap: var(--s3); }
+.brand-mark {
+  width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--ink); color: var(--surface);
+  display: grid; place-items: center;
+}
+.brand-name { font-weight: 800; font-size: 16px; letter-spacing: -.02em; }
+.brand-sub { font-size: 12px; color: var(--muted); }
+.nav { display: flex; flex-direction: column; gap: var(--s1); }
+.nav-item {
+  display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s3);
+  border-radius: var(--r-sm); color: var(--ink-2); font-weight: 500; font-size: 13.5px;
+  cursor: pointer; transition: background .15s var(--ease-out), color .15s var(--ease-out);
+}
+.nav-item:hover { background: var(--surface-2); color: var(--ink); }
+.nav-item.active { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.nav-item.active .ic { color: var(--ink); }
+.engine-card {
+  margin-top: auto; background: var(--dark); color: var(--on-dark); border-radius: var(--r-md);
+  padding: var(--s4); display: flex; align-items: center; gap: var(--s3);
+}
+.engine-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--a); box-shadow: 0 0 0 4px oklch(52% 0.14 152 / .2); flex: none; }
+.engine-label { font-size: 11px; color: var(--on-dark-mut); text-transform: uppercase; letter-spacing: .06em; }
+.engine-val { font-size: 12.5px; font-weight: 600; word-break: break-word; }
+
+.main { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+.topbar h1 { font-size: 24px; }
+.topbar p { margin: 4px 0 0; font-size: 13px; }
+.controls { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+select, .btn {
+  font-family: var(--font); font-size: 13px; font-weight: 600; border-radius: var(--r-pill);
+  padding: 10px var(--s4); border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  cursor: pointer; white-space: nowrap; transition: border-color .15s var(--ease-out), background .15s var(--ease-out), transform .08s var(--ease-out);
+}
+select { padding-right: var(--s5); }
+select:hover, .btn:hover { border-color: var(--ink); }
+.btn { display: inline-flex; align-items: center; gap: var(--s2); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.btn.primary:hover { background: oklch(32% 0.012 286); }
+.btn:disabled, select:disabled { opacity: .45; cursor: not-allowed; transform: none; border-color: var(--line); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* ---- views ---- */
+.view { display: flex; flex-direction: column; gap: var(--s5); }
+.view[hidden] { display: none; }
+
+/* ---- metric cards ---- */
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px,1fr)); gap: var(--s4); }
+.metric {
+  background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow);
+  padding: var(--s5); display: flex; align-items: center; gap: var(--s4);
+  transition: box-shadow .2s var(--ease-out), transform .2s var(--ease-out);
+}
+.metric:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.ic-tile { width: 42px; height: 42px; border-radius: var(--r-sm); background: var(--ink); color: var(--surface); display: grid; place-items: center; flex: none; }
+.metric-label { font-size: 11.5px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.metric-num { font-size: 28px; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.metric-num small { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 1px; }
+.metric.hero { background: linear-gradient(165deg, oklch(96% 0.04 286), var(--surface)); }
+.metric.hero .ic-tile { background: var(--a); }
+.metric.hero .metric-num { color: var(--a); }
+
+/* ---- split: table + dark activity ---- */
+.split { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: var(--s5); align-items: start; }
+.card { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; padding: var(--s5) var(--s6) var(--s3); }
+.card-head h2 { font-size: 16px; }
+.card-head .muted { font-size: 12.5px; }
+.cap { padding: 0 var(--s6) var(--s4); font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.table-wrap { overflow-x: auto; padding: 0 var(--s3) var(--s3); }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--muted); font-weight: 600; padding: var(--s2) var(--s3); white-space: nowrap;
+}
+thead th:first-child { padding-left: var(--s4); }
+tbody td { padding: var(--s3); border-top: 1px solid var(--line); vertical-align: middle; }
+tbody td:first-child { padding-left: var(--s4); color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+tbody tr.lead-row { cursor: pointer; transition: background .12s var(--ease-out); }
+tbody tr.lead-row:hover { background: var(--surface-2); }
+.who { font-weight: 600; }
+.who small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.co { font-weight: 600; }
+.msg { color: var(--muted); font-size: 12.5px; max-width: 420px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.firmo { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.firmo .stack { color: var(--ink-2); font-weight: 500; }
+.num { font-variant-numeric: tabular-nums; font-weight: 600; }
+.att { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.att .rt { color: var(--c); display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; }
+.pill { display: inline-flex; align-items: center; min-width: 30px; justify-content: center; border-radius: var(--r-pill); padding: 3px 11px; font-weight: 700; font-size: 12px; }
+.pill.A { background: var(--a-bg); color: var(--a); }
+.pill.B { background: var(--b-bg); color: var(--b); }
+.pill.C { background: var(--c-bg); color: var(--c); }
+.pill.Disqualified { background: var(--dq-bg); color: var(--dq); }
+.pill.FAIL { background: var(--danger-bg); color: var(--danger); }
+.action { font-size: 12.5px; font-weight: 500; max-width: 340px; }
+.act-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.action .reason { color: var(--muted); margin-top: 3px; font-size: 11.5px; font-weight: 400; max-width: 340px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dash { color: var(--line); }
+.empty { text-align: center; color: var(--muted); padding: var(--s8) var(--s4); }
+
+tbody tr.lead-row.running td { color: var(--ink-2); }
+tbody tr.lead-row.skip td { opacity: .4; }
+.spin { display: inline-flex; animation: spin 1s linear infinite; color: var(--muted); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.flash { animation: flash .9s var(--ease-out); }
+@keyframes flash { from { background: oklch(96% 0.04 286); } to { background: transparent; } }
+
+.trace { display: none; }
+.trace.open { display: table-row; }
+.trace td { background: var(--surface-2); border-radius: var(--r-sm); padding: var(--s4) var(--s5) var(--s4) var(--s8); }
+.step { display: flex; align-items: center; gap: var(--s2); padding: 3px 0; font-size: 12.5px; color: var(--ink-2); }
+.step .ic { color: var(--muted); }
+.step.ok .ic { color: var(--a); }
+.step.warn .ic { color: var(--c); }
+.step.err .ic { color: var(--danger); }
+.step.meta { color: var(--muted); font-size: 11.5px; }
+
+/* ---- dark activity panel ---- */
+.panel-dark {
+  background: var(--dark); color: var(--on-dark); border-radius: var(--r-card);
+  box-shadow: var(--shadow-lg); padding: var(--s5) var(--s5) var(--s4); position: sticky; top: var(--s5);
+  display: flex; flex-direction: column; max-height: calc(100vh - var(--s10));
+}
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--s4); }
+.panel-head h3 { font-size: 14.5px; }
+.psub { font-size: 11px; color: var(--on-dark-mut); text-transform: uppercase; letter-spacing: .06em; }
+.log { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; min-height: 220px; }
+.logline { display: flex; align-items: flex-start; gap: var(--s2); font-size: 12px; padding: 5px 0; color: var(--on-dark-mut); }
+.logline span { word-break: break-word; }
+.logline .ic { margin-top: 1px; color: var(--on-dark-mut); }
+.logline.ok { color: var(--on-dark); } .logline.ok .ic { color: var(--a); }
+.logline.warn .ic { color: var(--c); }
+.logline.err { color: var(--on-dark); } .logline.err .ic { color: var(--danger); }
+.log::-webkit-scrollbar { width: 6px; }
+.log::-webkit-scrollbar-thumb { background: var(--dark-2); border-radius: 99px; }
+
+/* ---- settings: model picker ---- */
+.model-list { display: flex; flex-direction: column; gap: var(--s3); padding: 0 var(--s6) var(--s4); }
+.model-card {
+  border: 1.5px solid var(--line); border-radius: var(--r-md); padding: var(--s4) var(--s5);
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: var(--s4); align-items: center; cursor: pointer;
+  transition: border-color .15s var(--ease-out), background .15s var(--ease-out);
+}
+.model-card:hover { border-color: var(--ink); }
+.model-card.active { border-color: var(--ink); background: var(--surface-2); }
+.model-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+.model-card.active .model-radio { border-color: var(--ink); }
+.model-card.active .model-radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.model-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.model-provider { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); background: var(--surface-2); border-radius: var(--r-pill); padding: 2px 8px; font-weight: 700; }
+.model-card.active .model-provider { background: var(--surface); }
+.model-reason { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.model-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+.model-speed { font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+.model-avail { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.avail-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--a); flex: none; }
+.avail-dot.off { background: var(--danger); }
+.settings-note { padding: 0 var(--s6) var(--s6); color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 980px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: var(--s4); }
+  .nav { flex-direction: row; flex-wrap: wrap; flex: 1; }
+  .engine-card { margin: 0; }
+  .split { grid-template-columns: 1fr; }
+  .panel-dark { position: static; max-height: none; }
+  .model-card { grid-template-columns: auto minmax(0,1fr); }
+  .model-meta { grid-column: 2; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  .spin { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" data-icon="signal" data-size="22"></span>
+      <div><div class="brand-name">Relay</div><div class="brand-sub">Lead Engine</div></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-view="dashboard"><span data-icon="grid"></span>Dashboard</div>
+      <div class="nav-item" data-view="leads"><span data-icon="users"></span>Leads</div>
+      <div class="nav-item" data-view="qualified"><span data-icon="badge"></span>Qualified</div>
+      <div class="nav-item" data-view="settings"><span data-icon="sliders"></span>Settings</div>
+    </nav>
+    <div class="engine-card">
+      <span class="engine-dot"></span>
+      <div><div class="engine-label">Engine</div><div class="engine-val" id="backend">...</div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="viewTitle">Dashboard</h1>
+        <p class="muted" id="viewSub">Inbound lead qualification: enrich, score, route.</p>
+      </div>
+      <div class="controls" id="runControls">
+        <select id="mode" title="Which engine to run">
+          <option value="mock">Mock, all 20, instant</option>
+          <option value="live">Live model, subset</option>
+        </select>
+        <select id="limit" title="How many leads to run live" style="display:none">
+          <option value="3">3 leads</option>
+          <option value="5" selected>5 leads</option>
+          <option value="10">10 leads</option>
+        </select>
+        <button class="btn" id="resetBtn"><span data-icon="rotate" data-size="15"></span>Reset</button>
+        <button class="btn primary" id="runBtn"><span data-icon="play" data-size="15"></span>Run pipeline</button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section class="view" id="view-dashboard">
+      <p class="hint" id="hint">Click Run pipeline to process the inbound queue.</p>
+
+      <section class="metrics">
+        <div class="metric"><div class="ic-tile" data-icon="users"></div>
+          <div><div class="metric-label">Leads</div><div class="metric-num" id="m-total">0</div></div></div>
+        <div class="metric hero"><div class="ic-tile" data-icon="database"></div>
+          <div><div class="metric-label">Enrichment</div><div class="metric-num" id="m-rate">-<small>%</small></div></div></div>
+        <div class="metric"><div class="ic-tile" data-icon="badge"></div>
+          <div><div class="metric-label">Qualified</div><div class="metric-num" id="m-qual">0</div></div></div>
+        <div class="metric"><div class="ic-tile" data-icon="refresh"></div>
+          <div><div class="metric-label">Retries</div><div class="metric-num" id="m-retry">0</div></div></div>
+        <div class="metric"><div class="ic-tile" data-icon="clock"></div>
+          <div><div class="metric-label">Avg latency</div><div class="metric-num" id="m-lat">0<small>ms</small></div></div></div>
+      </section>
+
+      <section class="split">
+        <div class="card">
+          <div class="card-head">
+            <h2>Lead queue</h2>
+            <span class="muted" id="queueSub">inbound</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>#</th><th>Contact</th><th>Company</th><th>Enrich</th><th>Tier</th><th>Score</th><th>Decision</th>
+              </tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="cap"><span data-icon="chevron" data-size="14"></span> Click any row to expand the agent's step-by-step trace.</div>
+        </div>
+
+        <aside class="panel-dark">
+          <div class="panel-head"><h3>Live activity</h3><span class="psub">agent events</span></div>
+          <div class="log" id="log"></div>
+        </aside>
+      </section>
+    </section>
+
+    <!-- LEADS -->
+    <section class="view" id="view-leads" hidden>
+      <div class="card">
+        <div class="card-head"><h2>All inbound leads</h2><span class="muted" id="leadsSub"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Contact</th><th>Company</th><th>What they asked for</th></tr></thead>
+            <tbody id="leadsRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUALIFIED -->
+    <section class="view" id="view-qualified" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Qualified leads</h2><span class="muted" id="qualSub"></span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Contact</th><th>Company</th><th>Tier</th><th>Score</th><th>Recommended action</th></tr></thead>
+            <tbody id="qualRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Model</h2><span class="muted" id="settingsSub"></span></div>
+        <div class="model-list" id="modelList"></div>
+        <div class="settings-note">The selected model powers <strong>Live</strong> runs (the qualification reasoning). Mock runs always use the offline scoring rules, so they are unaffected. Availability is checked live against your API.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let results = [];
+
+/* ---- icons (Lucide-style) ---- */
+const FILLED = { play: 1, dot: 1 };
+const ICONS = {
+  signal: '<path d="M4.9 19.1A10 10 0 0 1 4.9 4.9"/><path d="M7.8 16.2a6 6 0 0 1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.5"/><path d="M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+  grid: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  badge: '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>',
+  sliders: '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  rotate: '<path d="M3 2v6h6"/><path d="M3.5 9a9 9 0 1 0 2.1-3.4L3 8"/>',
+  cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  ban: '<path d="M7.86 2h8.28L22 7.86v8.28L16.14 22H7.86L2 16.14V7.86z"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/>',
+  alert: '<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/>',
+  check: '<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><polyline points="22 4 12 14 9 11"/>',
+  x: '<line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>',
+  chevron: '<polyline points="6 9 12 15 18 9"/>',
+  dot: '<circle cx="12" cy="12" r="5"/>',
+};
+function icon(name, size) {
+  size = size || 18; const f = FILLED[name];
+  return `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="${f?'currentColor':'none'}" stroke="${f?'none':'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||''}</svg>`;
+}
+function hydrateIcons(root) {
+  (root || document).querySelectorAll('[data-icon]').forEach(el => {
+    el.innerHTML = icon(el.getAttribute('data-icon'), parseInt(el.getAttribute('data-size') || '18', 10));
+  });
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---- activity log ---- */
+function logLine(text, type) {
+  const ic = { ok: 'check', warn: 'refresh', err: 'x', info: 'dot' }[type] || 'dot';
+  const el = $("log");
+  const d = document.createElement("div");
+  d.className = "logline " + (type || "info");
+  d.innerHTML = icon(ic, 13) + "<span>" + esc(text) + "</span>";
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+
+/* ---- cell renderers ---- */
+function firmo(r) {
+  if (!r.industry && r.status !== "processed") return `<span class="firmo">-</span>`;
+  const stack = (r.tech_stack || []).length
+    ? ` &middot; <span class="stack">${esc(r.tech_stack.join(", "))}</span>` : "";
+  const emp = r.employee_count ? `${r.employee_count.toLocaleString()} emp` : "";
+  const parts = [r.industry, emp, r.country].filter(Boolean).map(esc).join(" &middot; ");
+  return `<span class="firmo">${parts}${stack}</span>`;
+}
+function tierPill(r) {
+  if (r.status === "enrichment_failed") return `<span class="pill FAIL">404</span>`;
+  if (r.status === "error") return `<span class="pill FAIL">ERR</span>`;
+  if (!r.tier) return `<span class="dash">-</span>`;
+  return `<span class="pill ${r.tier}">${r.tier === "Disqualified" ? "DQ" : r.tier}</span>`;
+}
+function enrichCell(r) {
+  if (r.status === "enrichment_failed")
+    return `<span class="att" style="color:var(--danger)">failed &middot; ${r.enrichment_attempts}</span>`;
+  const retries = Math.max(0, (r.enrichment_attempts || 1) - 1);
+  const rt = retries > 0 ? `<span class="rt">${icon("refresh", 12)}${retries}</span>` : "";
+  return `<span class="att"><span class="num">${r.enrichment_attempts || "-"}</span>${rt}</span>`;
+}
+function decisionCell(r) {
+  if (r.status === "enrichment_failed")
+    return `<span class="action"><span class="act-text">Manual review</span><div class="reason">no provider record for this domain</div></span>`;
+  if (!r.recommended_action) return `<span class="dash">-</span>`;
+  return `<span class="action"><span class="act-text">${esc(r.recommended_action)}</span><div class="reason">${esc(r.reason || "")}</div></span>`;
+}
+
+function blankRow(l) {
+  return `<tr class="lead-row pending" id="row-${l.id}" data-id="${l.id}">
+    <td>${l.id}</td>
+    <td class="who">${esc(l.name)}<small>${esc(l.title)}</small></td>
+    <td><span class="co">${esc(l.company)}</span></td>
+    <td><span class="muted">pending</span></td><td><span class="dash">-</span></td>
+    <td><span class="dash">-</span></td><td><span class="dash">-</span></td>
+  </tr>
+  <tr class="trace" id="trace-${l.id}"><td colspan="7"></td></tr>`;
+}
+
+const STEP_MAP = [
+  ["\u{1F9E0}", "cpu", ""], ["✅", "check", "ok"], ["♻️", "refresh", "warn"],
+  ["⛔", "ban", "err"], ["\u{1F3AF}", "target", ""], ["\u{1F4A5}", "alert", "err"],
+];
+function renderStep(s) {
+  for (const [emo, ic, cls] of STEP_MAP) {
+    if (s.startsWith(emo))
+      return `<div class="step ${cls}">${icon(ic, 14)}<span>${esc(s.slice(emo.length).trim())}</span></div>`;
+  }
+  return `<div class="step meta">${esc(s)}</div>`;
+}
+
+function fillRow(r) {
+  const tr = $("row-" + r.lead_id);
+  if (!tr) return;
+  tr.classList.remove("pending", "running", "skip");
+  tr.classList.add("flash");
+  setTimeout(() => tr.classList.remove("flash"), 900);
+  tr.innerHTML = `
+    <td>${r.lead_id}</td>
+    <td class="who">${esc(r.name)}<small>${esc(r.title)}</small></td>
+    <td><span class="co">${esc(r.company)}</span>${firmo(r)}</td>
+    <td>${enrichCell(r)}</td>
+    <td>${tierPill(r)}</td>
+    <td class="num">${r.score ?? '<span class="dash">-</span>'}</td>
+    <td>${decisionCell(r)}</td>`;
+  const trace = $("trace-" + r.lead_id);
+  if (trace) {
+    trace.firstElementChild.innerHTML =
+      (r.steps || []).map(renderStep).join("") +
+      `<div class="step meta">model: ${esc(r.model_used)} &middot; ${r.latency_ms}ms${r.used_fallback ? " &middot; used mock fallback" : ""}</div>`;
+  }
+}
+
+function renderMetrics() {
+  const total = results.length;
+  const enrichedTrue = results.filter(r => r.status === "processed").length;
+  const qual = results.filter(r => r.qualified).length;
+  const retries = results.reduce((a, r) => a + Math.max(0, (r.enrichment_attempts || 1) - 1), 0);
+  const lat = total ? Math.round(results.reduce((a, r) => a + (r.latency_ms || 0), 0) / total) : 0;
+  $("m-total").textContent = total;
+  $("m-rate").innerHTML = total ? `${(enrichedTrue / total * 100).toFixed(1)}<small>%</small>` : "-<small>%</small>";
+  $("m-qual").textContent = qual;
+  $("m-retry").textContent = retries;
+  $("m-lat").innerHTML = `${lat}<small>ms</small>`;
+}
+
+async function loadLeads() {
+  const leads = await (await fetch("/api/leads")).json();
+  $("rows").innerHTML = leads.map(blankRow).join("");
+  if ($("queueSub")) $("queueSub").textContent = `${leads.length} inbound`;
+  bindRowClicks();
+  results = [];
+  renderMetrics();
+  $("m-rate").innerHTML = "-<small>%</small>";
+}
+function bindRowClicks() {
+  document.querySelectorAll(".lead-row").forEach(tr => {
+    tr.onclick = () => { const t = $("trace-" + tr.dataset.id); if (t) t.classList.toggle("open"); };
+  });
+}
+
+async function loadHealth() {
+  try {
+    const h = await (await fetch("/api/health")).json();
+    $("backend").textContent = h.live_available ? h.llm_model : "mock (offline)";
+    const liveOpt = document.querySelector('#mode option[value="live"]');
+    if (!h.live_available) { liveOpt.disabled = true; liveOpt.textContent = "Live model (set .env to enable)"; }
+    else { liveOpt.textContent = `Live model: ${h.llm_model}`; }
+  } catch { $("backend").textContent = "unavailable"; }
+}
+
+function setRowsForRun(mode, limit) {
+  document.querySelectorAll("#rows tr.lead-row").forEach((tr, i) => {
+    const idx = i + 1;
+    tr.classList.remove("skip", "running", "pending");
+    const willRun = mode === "mock" || idx <= limit;
+    if (willRun) {
+      tr.classList.add("running");
+      tr.cells[3].innerHTML = `<span class="spin">${icon("refresh", 14)}</span>`;
+      tr.cells[4].innerHTML = '<span class="dash">...</span>';
+      tr.cells[5].innerHTML = '<span class="dash">-</span>';
+      tr.cells[6].innerHTML = mode === "live"
+        ? '<span class="muted">calling model...</span>' : '<span class="muted">queued...</span>';
+    } else {
+      tr.classList.add("skip");
+      tr.cells[6].innerHTML = '<span class="muted">not in this run</span>';
+    }
+  });
+}
+
+function endRun(es) {
+  $("runBtn").disabled = false; $("resetBtn").disabled = false;
+  $("mode").disabled = false; $("limit").disabled = false;
+  if (es) es.close();
+}
+
+function runPipeline() {
+  const mode = $("mode").value;
+  const limit = mode === "live" ? parseInt($("limit").value, 10) : 0;
+  $("runBtn").disabled = true; $("resetBtn").disabled = true;
+  $("mode").disabled = true; $("limit").disabled = true;
+  $("log").innerHTML = "";
+  results = [];
+  loadLeads().then(() => {
+    setRowsForRun(mode, limit);
+    renderMetrics();
+    $("m-rate").innerHTML = "-<small>%</small>";
+    const url = "/api/run/stream?backend=" + mode + (mode === "live" ? "&limit=" + limit : "");
+    $("hint").textContent = mode === "live"
+      ? `Running ${limit} leads on the live model (concurrent, about 15s each)...`
+      : "Processing inbound queue...";
+    const es = new EventSource(url);
+    es.addEventListener("start", e => {
+      const d = JSON.parse(e.data);
+      logLine(`started: ${d.backend}` + (d.limit ? `, limit ${d.limit}` : "") + (d.concurrency > 1 ? `, x${d.concurrency}` : ""), "info");
+    });
+    es.onmessage = e => {
+      const r = JSON.parse(e.data);
+      results.push(r); fillRow(r); renderMetrics();
+      const retries = Math.max(0, (r.enrichment_attempts || 1) - 1);
+      if (r.status === "enrichment_failed")
+        logLine(`${r.company}: enrichment failed (non-retryable 404)`, "err");
+      else
+        logLine(`${r.company}: Tier ${r.tier} (${r.score})${retries ? `, ${retries} retr${retries>1?"ies":"y"} recovered` : ""}`,
+                retries ? "warn" : "ok");
+    };
+    es.addEventListener("done", e => {
+      const m = JSON.parse(e.data);
+      logLine(`done: ${m.enriched}/${m.total} enriched (${m.enrichment_success_rate}%), ${m.qualified} qualified, ${m.total_retries} retries recovered`, "info");
+      $("m-rate").innerHTML = `${m.enrichment_success_rate}<small>%</small>`;
+      $("hint").textContent = `Done. ${m.enrichment_success_rate}% enrichment success, ${m.qualified} routed to sales.`;
+      endRun(es);
+    });
+    es.onerror = () => { logLine("stream error", "err"); endRun(es); };
+  });
+}
+
+async function resetDb() {
+  await fetch("/api/reset", { method: "POST" });
+  $("log").innerHTML = ""; logLine("database reset", "info");
+  $("hint").textContent = 'Reset complete. Click Run pipeline.';
+  await loadLeads();
+}
+
+/* ---- Leads view ---- */
+async function loadLeadsView() {
+  const leads = await (await fetch("/api/leads")).json();
+  $("leadsSub").textContent = `${leads.length} total`;
+  $("leadsRows").innerHTML = leads.map(l => `<tr>
+    <td>${l.id}</td>
+    <td class="who">${esc(l.name)}<small>${esc(l.title)}</small></td>
+    <td class="co">${esc(l.company)}</td>
+    <td><div class="msg">${esc(l.message)}</div></td></tr>`).join("");
+}
+
+/* ---- Qualified view ---- */
+async function loadQualifiedView() {
+  const d = await (await fetch("/api/results")).json();
+  const rows = (d.results || []).filter(r => r.qualified);
+  $("qualSub").textContent = rows.length ? `${rows.length} routed to sales` : "";
+  if (!rows.length) {
+    $("qualRows").innerHTML = `<tr><td colspan="6" class="empty">No qualified leads yet. Run the pipeline on the Dashboard, then check back here.</td></tr>`;
+    return;
+  }
+  $("qualRows").innerHTML = rows.map(r => `<tr>
+    <td>${r.lead_id}</td>
+    <td class="who">${esc(r.name)}<small>${esc(r.title)}</small></td>
+    <td class="co">${esc(r.company)}</td>
+    <td>${tierPill(r)}</td>
+    <td class="num">${r.score}</td>
+    <td>${decisionCell(r)}</td></tr>`).join("");
+}
+
+/* ---- Settings view (model picker) ---- */
+async function loadSettings() {
+  const d = await (await fetch("/api/models")).json();
+  $("settingsSub").textContent = `Active: ${d.active}`;
+  $("modelList").innerHTML = d.options.map(m => `
+    <div class="model-card ${m.active ? "active" : ""}" data-model="${esc(m.id)}">
+      <div class="model-radio"></div>
+      <div>
+        <div class="model-name">${esc(m.label)} <span class="model-provider">${esc(m.provider)}</span></div>
+        <div class="model-reason">${esc(m.reason)}</div>
+      </div>
+      <div class="model-meta">
+        <div class="model-speed">${esc(m.speed)}</div>
+        <div class="model-avail"><span class="avail-dot ${m.available ? "" : "off"}"></span>${m.available ? "available" : "unavailable"}</div>
+      </div>
+    </div>`).join("");
+  document.querySelectorAll("#modelList .model-card").forEach(card => {
+    card.onclick = async () => {
+      const model = card.dataset.model;
+      try {
+        const res = await (await fetch("/api/settings", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model }),
+        })).json();
+        if (res.ok) { await loadSettings(); await loadHealth(); }
+      } catch (e) { /* ignore */ }
+    };
+  });
+}
+
+/* ---- view switching ---- */
+const VIEWS = {
+  dashboard: { title: "Dashboard", sub: "Inbound lead qualification: enrich, score, route." },
+  leads:     { title: "Leads", sub: "Every inbound lead in the queue." },
+  qualified: { title: "Qualified", sub: "Leads the agent routed to sales." },
+  settings:  { title: "Settings", sub: "Choose the AI model that powers qualification." },
+};
+function setView(name) {
+  document.querySelectorAll(".view").forEach(v => { v.hidden = (v.id !== "view-" + name); });
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === name));
+  const meta = VIEWS[name] || VIEWS.dashboard;
+  $("viewTitle").textContent = meta.title;
+  $("viewSub").textContent = meta.sub;
+  $("runControls").style.display = (name === "dashboard") ? "" : "none";
+  if (name === "leads") loadLeadsView();
+  if (name === "qualified") loadQualifiedView();
+  if (name === "settings") loadSettings();
+}
+
+document.querySelectorAll(".nav-item").forEach(n => { n.onclick = () => setView(n.dataset.view); });
+$("mode").onchange = () => { $("limit").style.display = $("mode").value === "live" ? "" : "none"; };
+$("runBtn").onclick = runPipeline;
+$("resetBtn").onclick = resetDb;
+hydrateIcons();
+loadHealth();
+loadLeads();
+</script>
+</body>
+</html>

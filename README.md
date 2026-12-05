@@ -177,3 +177,5 @@ revops-agent/
 | POST | `/api/run` | non-streaming batch (results + metrics) |
 | GET | `/api/results` | persisted outbound records + metrics |
 | POST | `/api/reset` | re-seed the demo DB |
+
+Project write-up: https://www.samcodeman.com/work/relay
